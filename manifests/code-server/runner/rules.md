@@ -9,6 +9,10 @@ Environment
 - kubectl talks to the cluster as ServiceAccount code-server/code-server: read access to most
   objects but NOT Secrets; write access is limited to rollout restarts, deleting pods, creating
   jobs, and annotating (e.g. ArgoCD refresh). Anything else must be a git change.
+- Alerts and metrics (Prometheus, read-only) through the API server proxy, for example:
+  `kubectl get --raw "/api/v1/namespaces/prometheus/services/prometheus:80/proxy/api/v1/alerts"`
+  (firing now) or `.../proxy/api/v1/query?query=<url-encoded PromQL>`; alert history:
+  `count_over_time(ALERTS{alertstate="firing"}[7d])`. Alert rules: manifests/prometheus/rules.yaml.
 - Issue tracker: Forgejo homelab/ops. Hermes posts your output there; reference the issue number
   you were given in commit messages.
 

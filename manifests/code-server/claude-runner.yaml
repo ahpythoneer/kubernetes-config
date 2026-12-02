@@ -82,3 +82,31 @@ subjects:
 - kind: ServiceAccount
   name: code-server
   namespace: code-server
+---
+# Read-only Prometheus API for Claude (alerts, alert history, metrics) through the API server
+# proxy: kubectl get --raw /api/v1/namespaces/prometheus/services/prometheus:80/proxy/api/v1/...
+# Before this, Claude couldn't answer "why did I get these alerts?" (homelab/ops#32).
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: chatops-prometheus-read
+  namespace: prometheus
+rules:
+- apiGroups: [""]
+  resources: [services/proxy]
+  resourceNames: [prometheus, "prometheus:80"]
+  verbs: [get]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: chatops-prometheus-read
+  namespace: prometheus
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: chatops-prometheus-read
+subjects:
+- kind: ServiceAccount
+  name: code-server
+  namespace: code-server

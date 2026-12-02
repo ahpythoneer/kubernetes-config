@@ -296,6 +296,29 @@ def t_homelab_metrics(names=None):
     return out
 
 
+def t_recent_alerts(days=7):
+    """Alerts firing now, plus every alert that fired in the last `days` days and for how long
+    (resolved ones too, e.g. the Telegram alerts the user saw yesterday)."""
+    days = max(1, min(int(days or 7), 30))
+    out = {"firing_now": [], "fired_last_days": days, "history": []}
+    try:
+        for a in http("GET", f"{PROM}/api/v1/alerts", timeout=10)["data"]["alerts"]:
+            if a["state"] == "firing":
+                l = a["labels"]
+                out["firing_now"].append({"alert": l["alertname"], "since": a["activeAt"][:16], "severity": l.get("severity"),
+                                          "where": l.get("namespace") or l.get("instance") or l.get("id") or l.get("source"),
+                                          "summary": a.get("annotations", {}).get("summary")})
+        q = urllib.parse.quote(f'sum by (alertname, namespace, instance, source, job_name) (count_over_time(ALERTS{{alertstate="firing"}}[{days}d])) / 60')
+        for r in http("GET", f"{PROM}/api/v1/query?query={q}", timeout=20)["data"]["result"]:
+            m = r["metric"]
+            out["history"].append({"alert": m.get("alertname"), "hours_firing": round(float(r["value"][1]), 1),
+                                   "where": m.get("job_name") or m.get("source") or m.get("namespace") or m.get("instance")})
+        out["history"].sort(key=lambda x: -x["hours_firing"])
+    except Exception as e:  # noqa: BLE001
+        out["error"] = str(e)
+    return out
+
+
 def t_ask_claude(task, issue=None, wants_change=False, title=None):
     """Hand work to Claude Code. Always a read-only PLAN job first."""
     if not issue:
@@ -322,6 +345,8 @@ TOOLS = {
     "cluster_status": (t_cluster_status, "Live cluster health: nodes, unhealthy pods, leftover dead pods (clutter, not outages), ArgoCD apps not Synced/Healthy, firing alerts.", {}, []),
     "find_pods": (t_find_pods, "Find pods by (part of) their name or by namespace: which node they run on, phase, readiness, restarts, age. Use for 'where does X run?', 'is X up?', 'how often did X restart?'.",
                   {"name": {"type": "string", "description": "pod name fragment or namespace, e.g. ollama, grafana, clipdrop"}}, ["name"]),
+    "recent_alerts": (t_recent_alerts, "Alerts (the ones sent to Telegram): what is firing now and everything that fired in the last N days, with hours firing. Use for 'what alerts did I get?', 'why did I get an alert?'.",
+                      {"days": {"type": "integer", "description": "look-back in days, default 7"}}, []),
     "cluster_info": (t_cluster_info, "Kubernetes version and per-node details: roles, kubelet version, OS, kernel, containerd, CPU, memory, GPUs.", {}, []),
     "homelab_metrics": (t_homelab_metrics, "Live numbers from Prometheus: " + ", ".join(METRICS) + ". Use for GPU temperature/usage, node CPU/memory/disk, ClipDrop coupon counts and crawl age, backup ages.",
                         {"names": {"type": "array", "items": {"type": "string", "enum": list(METRICS)}, "description": "which metrics (omit for all)"}}, []),

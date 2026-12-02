@@ -41,6 +41,7 @@ const READ_ONLY = [
   'Bash(kubectl rollout status:*)', 'Bash(kubectl rollout history:*)',
   'Bash(kubectl kustomize:*)', 'Bash(kubectl diff:*)', 'Bash(kubectl api-resources:*)',
   'Bash(kubectl apply --dry-run=server:*)', 'Bash(kubectl auth can-i:*)',
+  'Bash(kubectl get --raw:*)', // read-only API paths; RBAC still denies Secrets (used for the Prometheus proxy)
   'Bash(ls:*)', 'Bash(wc:*)', 'Bash(date:*)',
 ];
 // Shell readers (cat/head/grep/diff...) are deliberately absent: they could print the Vault files or
