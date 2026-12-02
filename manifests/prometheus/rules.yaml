@@ -45,6 +45,26 @@ data:
           summary: "Kubernetes API server {{ $labels.instance }} is down"
           description: "Prometheus cannot scrape the API server at {{ $labels.instance }}. With 2 etcd members, losing a control plane node stops the API."
 
+      - alert: ClusterRestarted
+        # Several Kubernetes nodes booting within 10 minutes means their Proxmox host restarted
+        # (2026-11-18 and 2026-11-30: all four at once, ~48 min outage). While that happens
+        # nothing can alert (Prometheus is down too), so this reports it once things are back.
+        # kured reboots one node at a time, minutes apart, and does not trigger it.
+        expr: count(time() - node_boot_time_seconds{instance=~"10\\.0\\.0\\.10[0-3]:9100"} < 600) >= 3
+        labels:
+          severity: critical
+        annotations:
+          summary: "{{ $value }} Kubernetes nodes restarted at the same time"
+          description: "The cluster just came back from an outage: probably the Proxmox host node-01 restarted (power loss, crash or a manual reboot). Check the host and the UPS, and the Proxmox task log for how the VMs were started."
+
+      - alert: ProxmoxHostRestarted
+        expr: pve_uptime_seconds{id="node/node-01"} > 0 and pve_uptime_seconds{id="node/node-01"} < 3600
+        labels:
+          severity: critical
+        annotations:
+          summary: "Proxmox host node-01 restarted {{ $value | humanizeDuration }} ago"
+          description: "node-01 hosts every Kubernetes node; an unplanned restart takes the whole cluster down. If nobody rebooted it, look for a power outage or a hardware/kernel problem."
+
       - alert: NodeDiskFilling
         expr: (1 - node_filesystem_avail_bytes{fstype!~"tmpfs|overlay|squashfs|nsfs|fuse.*|nfs.*|ramfs"} / node_filesystem_size_bytes{fstype!~"tmpfs|overlay|squashfs|nsfs|fuse.*|nfs.*|ramfs"}) * 100 > 85
         for: 10m
@@ -209,7 +229,9 @@ data:
           description: "Some nodes are missing a ready {{ $labels.daemonset }} pod (networking, GPU or monitoring agent)."
 
       - alert: JobFailed
-        expr: kube_job_status_failed{namespace!="research-worker"} > 0
+        # only Jobs that never succeeded: ipam-sync-29933310 failed one attempt during the
+        # 2026-11-30 outage, its retry succeeded, and this still fired
+        expr: (kube_job_status_failed{namespace!="research-worker"} > 0) unless on(namespace, job_name) (kube_job_status_succeeded > 0)
         for: 5m
         labels:
           severity: warning
@@ -350,13 +372,13 @@ data:
           description: "Service clips/clipdrop-metrics (port 9464) is not answering, so the other ClipDrop alerts are blind."
 
       - alert: ClipDropSourceFailing
-        expr: clipdrop_source_ok == 0
-        for: 1h
+        # two daily crawls in a row: a single blip (Internet Archive 503 on 2026-12-01) is not worth a page
+        expr: clipdrop_source_consecutive_failures >= 2
         labels:
           severity: warning
         annotations:
-          summary: "ClipDrop source {{ $labels.source }} failed in the last crawl"
-          description: "The coupon source {{ $labels.source }} errored; the crawl log has the reason."
+          summary: "ClipDrop source {{ $labels.source }} failed {{ $value }} crawls in a row"
+          description: "The coupon source {{ $labels.source }} keeps erroring; the crawl log has the reason (kubectl -n clips logs deploy/clipdrop)."
 
       - alert: ClipDropFewCoupons
         expr: clipdrop_coupons_live{scope="local"} < 5

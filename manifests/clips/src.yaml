@@ -34,9 +34,9 @@ data:
     const sleep = ms => new Promise(r => setTimeout(r, ms));
     const running = () => busy;
 
-    async function get(url, { binary = false } = {}) {
+    async function get(url, { binary = false, timeout = 30000 } = {}) {
       const ctl = new AbortController();
-      const t = setTimeout(() => ctl.abort(), 30000);
+      const t = setTimeout(() => ctl.abort(), timeout);
       try {
         const r = await fetch(url, { headers: { "user-agent": UA, "accept-language": "en-US" }, signal: ctl.signal });
         if (!r.ok) throw new Error(`HTTP ${r.status} ${url}`);
@@ -306,7 +306,15 @@ data:
     const WAYBACK_MAX = +(process.env.WAYBACK_MAX || 60);
     async function waybackOffers(log) {
       const from = new Date(Date.now() - WAYBACK_DAYS * 86400e3).toISOString().slice(0, 10).replace(/-/g, "");
-      const raw = await get(`https://web.archive.org/cdx/search/cdx?url=offers.greatclips.com/*&output=json&fl=original,timestamp&collapse=urlkey&from=${from}&limit=3000`);
+      // The CDX index is slow (34 s observed) and returns 503 when busy (it failed the 2026-12-01
+      // crawl and fired ClipDropSourceFailing): long timeout, 3 tries with backoff.
+      const url = `https://web.archive.org/cdx/search/cdx?url=offers.greatclips.com/*&output=json&fl=original,timestamp&collapse=urlkey&from=${from}&limit=3000`;
+      let raw, lastErr;
+      for (let i = 0; i < 3 && raw === undefined; i++) {
+        if (i) { log(`  wayback retry ${i} after: ${lastErr.message}`); await sleep(30000 * i); }
+        try { raw = await get(url, { timeout: 120000 }); } catch (e) { lastErr = e; }
+      }
+      if (raw === undefined) throw lastErr;
       const rows = (raw.trim() ? JSON.parse(raw) : []).slice(1);
       const ids = new Map();
       for (const [orig, ts] of rows) {
@@ -1588,6 +1596,9 @@ data:
         metric("clipdrop_last_crawl_pages_errors", "Fetched pages that failed (HTTP error other than 404/410).", [["", ch.errors || 0]]);
         metric("clipdrop_source_ok", "1 if the source worked in the last crawl.",
           Object.entries(last.sources || {}).map(([k, v]) => [`{source="${k}"}`, v && v.ok ? 1 : 0]));
+        const streak = k => { let n = 0; for (let i = db.crawls.length - 1; i >= 0; i--) { const v = (db.crawls[i].sources || {})[k]; if (v && !v.ok) n++; else break; } return n; };
+        metric("clipdrop_source_consecutive_failures", "Crawls in a row (newest first) in which the source failed.",
+          Object.keys(last.sources || {}).map(k => [`{source="${k}"}`, streak(k)]));
       }
       const live = Object.values(db.coupons).filter(isLive);
       metric("clipdrop_coupons_live", "Coupons currently shown on the board.", ["local", "national", "evergreen"].map(sc =>
@@ -1606,7 +1617,9 @@ data:
     }
     setInterval(() => {
       const now = new Date();
-      if (now.getHours() === CRAWL_HOUR && Date.now() - lastCrawlAt() > 20 * 3600e3 && !crawler.running())
+      // Skip only if a crawl ran in the last 2 h. It used to be 20 h, so a manual crawl the evening
+      // before cancelled the next morning's run and fired ClipDropCrawlStale (2026-11-27).
+      if (now.getHours() === CRAWL_HOUR && Date.now() - lastCrawlAt() > 2 * 3600e3 && !crawler.running())
         crawler.run().catch(e => console.log("[crawl] failed:", e));
     }, 60e3);
 
