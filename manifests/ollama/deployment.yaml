@@ -6,7 +6,7 @@ metadata:
   labels:
     app: ollama
 spec:
-  replicas: 1
+  replicas: 0
   # single GPU: the old pod must release it before the new one can start
   strategy:
     type: Recreate
