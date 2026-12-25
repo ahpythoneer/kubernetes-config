@@ -12,3 +12,20 @@ spec:
   resources:
     requests:
       storage: 1Gi
+---
+# New home of the pasture data (homelab/ops#42): own ZFS dataset on INFNAS via democratic-csi.
+# The PVC above (nfs-storage) is kept unmounted for a week as a rollback, then removed.
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: chill-pasture-data-truenas
+  namespace: chill-farm
+  labels:
+    app: chill-pasture
+spec:
+  accessModes:
+    - ReadWriteOnce
+  storageClassName: truenas-nfs
+  resources:
+    requests:
+      storage: 1Gi

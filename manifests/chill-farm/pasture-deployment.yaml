@@ -7,7 +7,7 @@ metadata:
     app: chill-pasture
 spec:
   # single replica on purpose: authoritative in-memory game state (one shared meadow)
-  replicas: 1
+  replicas: 0   # migration in progress (homelab/ops#42)
   strategy:
     type: Recreate
   selector:

@@ -17,6 +17,21 @@ spec:
     requests:
       storage: 20Gi
 ---
+# New home of the data (homelab/ops#42): own ZFS dataset on INFNAS via democratic-csi.
+# The PVC above (nfs-storage) is kept unmounted for a week as a rollback, then removed.
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: code-server-storage-truenas
+  namespace: code-server
+spec:
+  accessModes:
+  - ReadWriteOnce
+  storageClassName: truenas-nfs
+  resources:
+    requests:
+      storage: 20Gi
+---
 # Secret removed — code-server reads its password from Vault agent at
 # /vault/secrets/code-server (secret/code-server in kv-v2). Managed via
 # vault.hashicorp.com/agent-inject annotations on the Deployment below.
@@ -41,7 +56,7 @@ metadata:
   name: code-server
   namespace: code-server
 spec:
-  replicas: 1
+  replicas: 0   # migration in progress (homelab/ops#42)
   # never two pods at once: they would share one git workspace and the runner queue is in memory
   strategy:
     type: Recreate
