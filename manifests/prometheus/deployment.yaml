@@ -50,7 +50,7 @@ metadata:
   labels:
     app: prometheus
 spec:
-  replicas: 0   # migration in progress (homelab/ops#42)
+  replicas: 1
   strategy:
     type: Recreate
   selector:
@@ -135,7 +135,7 @@ spec:
           name: prometheus-config
       - name: storage
         persistentVolumeClaim:
-          claimName: prometheus-storage
+          claimName: prometheus-storage-truenas   # own ZFS dataset on INFNAS (homelab/ops#42)
       - name: rules
         configMap:
           name: prometheus-rules
