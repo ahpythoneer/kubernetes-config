@@ -12,6 +12,19 @@ spec:
   - name: mysql
     port: 3306
 ---
+# truenas-nfs volume (#42). Old VCT PVC data-phpipam-db-0 (nfs-storage) kept until 2027-01-01.
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: phpipam-db-truenas
+  namespace: ipam
+spec:
+  accessModes: [ReadWriteOnce]
+  storageClassName: truenas-nfs
+  resources:
+    requests:
+      storage: 5Gi
+---
 apiVersion: apps/v1
 kind: StatefulSet
 metadata:
@@ -19,7 +32,7 @@ metadata:
   namespace: ipam
 spec:
   serviceName: phpipam-db
-  replicas: 1
+  replicas: 0  # TEMP: stopped for truenas-nfs migration (#42)
   selector:
     matchLabels:
       app: phpipam-db
