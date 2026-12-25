@@ -31,13 +31,31 @@ spec:
     requests:
       storage: 2Gi
 ---
+# New home of the data (homelab/ops#42): own ZFS dataset on INFNAS via democratic-csi.
+# The old PVC (nfs-storage) is kept unmounted for a week as a rollback, then removed.
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: alertmanager-storage-truenas
+  namespace: alertmanager
+spec:
+  accessModes:
+  - ReadWriteOnce
+  storageClassName: truenas-nfs
+  resources:
+    requests:
+      storage: 2Gi
+---
 apiVersion: apps/v1
 kind: Deployment
 metadata:
   name: alertmanager
   namespace: alertmanager
 spec:
-  replicas: 1
+  replicas: 0   # migration in progress (homelab/ops#42)
+  # Recreate: truenas-nfs volumes attach to one node at a time; a rolling update could hang.
+  strategy:
+    type: Recreate
   selector:
     matchLabels:
       app: alertmanager

@@ -69,6 +69,7 @@ resources:
 
   # Forgejo (git + issue tracker, LAN-only)
   - manifests/forgejo/repository.yaml
+  - manifests/forgejo/pvc.yaml
   - manifests/forgejo/application.yaml
 
   # Headlamp (web UI, LAN-only) + its login accounts

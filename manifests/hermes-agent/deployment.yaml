@@ -11,6 +11,21 @@ spec:
     requests:
       storage: 5Gi
 ---
+# New home of the data (homelab/ops#42): own ZFS dataset on INFNAS via democratic-csi.
+# The old PVC (nfs-storage) is kept unmounted for a week as a rollback, then removed.
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: hermes-skills-truenas
+  namespace: hermes-agent
+spec:
+  accessModes:
+  - ReadWriteOnce
+  storageClassName: truenas-nfs
+  resources:
+    requests:
+      storage: 5Gi
+---
 apiVersion: v1
 kind: Service
 metadata:
@@ -31,7 +46,7 @@ metadata:
   name: hermes-agent
   namespace: hermes-agent
 spec:
-  replicas: 1
+  replicas: 0   # migration in progress (homelab/ops#42)
   strategy:
     type: Recreate
   selector:

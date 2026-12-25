@@ -1,0 +1,14 @@
+# Forgejo's data on its own ZFS dataset (homelab/ops#42). The chart's own PVC
+# (gitea-shared-storage, nfs-storage) is kept as a rollback: its PV was set to Retain and the PVC
+# annotated Prune=false so ArgoCD doesn't delete it when the chart stops creating it.
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: forgejo-data-truenas
+  namespace: forgejo
+spec:
+  accessModes: [ReadWriteOnce]
+  storageClassName: truenas-nfs
+  resources:
+    requests:
+      storage: 10Gi

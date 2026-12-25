@@ -21,6 +21,7 @@ spec:
     helm:
       releaseName: forgejo
       values: |
+        replicaCount: 0                 # migration in progress (homelab/ops#42)
         strategy:
           type: Recreate                # RWO volume
         resources:
