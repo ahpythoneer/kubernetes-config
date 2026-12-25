@@ -17,6 +17,21 @@ spec:
     requests:
       storage: 5Gi
 ---
+# New home of the data (homelab/ops#42): own ZFS dataset on INFNAS via democratic-csi.
+# The PVC above (nfs-storage) is kept unmounted for a week as a rollback, then removed.
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: grafana-storage-truenas
+  namespace: grafana
+spec:
+  accessModes:
+  - ReadWriteOnce
+  storageClassName: truenas-nfs
+  resources:
+    requests:
+      storage: 5Gi
+---
 # Secret removed — Grafana admin password is stored in Vault at
 # secret/grafana/admin and rotated via `grafana-cli admin reset-admin-password`.
 # The hash is persisted in Grafana's own SQLite; this manifest no longer holds it.
@@ -41,7 +56,11 @@ metadata:
   name: grafana
   namespace: grafana
 spec:
-  replicas: 1
+  replicas: 0   # migration in progress (homelab/ops#42)
+  # Recreate: truenas-nfs volumes attach to one node at a time, so a rolling update that
+  # starts the new pod on another node first would hang waiting for the volume.
+  strategy:
+    type: Recreate
   selector:
     matchLabels:
       app: grafana

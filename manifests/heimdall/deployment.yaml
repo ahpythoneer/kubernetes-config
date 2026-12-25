@@ -17,6 +17,21 @@ spec:
     requests:
       storage: 5Gi
 ---
+# New home of the data (homelab/ops#42): own ZFS dataset on INFNAS via democratic-csi.
+# The PVC above (nfs-storage) is kept unmounted for a week as a rollback, then removed.
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: heimdall-storage-truenas
+  namespace: heimdall
+spec:
+  accessModes:
+  - ReadWriteOnce
+  storageClassName: truenas-nfs
+  resources:
+    requests:
+      storage: 5Gi
+---
 apiVersion: v1
 kind: Service
 metadata:
@@ -37,7 +52,11 @@ metadata:
   name: heimdall
   namespace: heimdall
 spec:
-  replicas: 1
+  replicas: 0   # migration in progress (homelab/ops#42)
+  # Recreate: truenas-nfs volumes attach to one node at a time, so a rolling update that
+  # starts the new pod on another node first would hang waiting for the volume.
+  strategy:
+    type: Recreate
   selector:
     matchLabels:
       app: heimdall
