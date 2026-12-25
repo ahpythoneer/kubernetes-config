@@ -27,6 +27,21 @@ spec:
     requests:
       storage: 20Gi
 ---
+# New home of the data (homelab/ops#42): own ZFS dataset on INFNAS via democratic-csi.
+# The old PVC (nfs-storage) is kept unmounted for a week as a rollback, then removed.
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: prometheus-storage-truenas
+  namespace: prometheus
+spec:
+  accessModes:
+  - ReadWriteOnce
+  storageClassName: truenas-nfs
+  resources:
+    requests:
+      storage: 20Gi
+---
 apiVersion: apps/v1
 kind: Deployment
 metadata:
@@ -35,7 +50,7 @@ metadata:
   labels:
     app: prometheus
 spec:
-  replicas: 1
+  replicas: 0   # migration in progress (homelab/ops#42)
   strategy:
     type: Recreate
   selector:

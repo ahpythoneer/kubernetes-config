@@ -17,6 +17,21 @@ spec:
     requests:
       storage: 10Gi
 ---
+# New home of the data (homelab/ops#42): own ZFS dataset on INFNAS via democratic-csi.
+# The old PVC (nfs-storage) is kept unmounted for a week as a rollback, then removed.
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: vaultwarden-storage-truenas
+  namespace: vaultwarden
+spec:
+  accessModes:
+  - ReadWriteOnce
+  storageClassName: truenas-nfs
+  resources:
+    requests:
+      storage: 10Gi
+---
 # Secret removed — Vaultwarden ADMIN_TOKEN is sourced from Vault at
 # secret/vaultwarden/config via the vault.hashicorp.com/agent-inject annotations
 # on the Deployment below. This k8s Secret was orphaned (never consumed by the
@@ -68,7 +83,10 @@ metadata:
   name: vaultwarden
   namespace: vaultwarden
 spec:
-  replicas: 1
+  replicas: 0   # migration in progress (homelab/ops#42)
+  # Recreate: truenas-nfs volumes attach to one node at a time; a rolling update could hang.
+  strategy:
+    type: Recreate
   selector:
     matchLabels:
       app: vaultwarden
