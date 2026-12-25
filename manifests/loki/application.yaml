@@ -39,7 +39,7 @@ spec:
             # Never let the StatefulSet delete the PVC on scale-down/delete (#42)
             enableStatefulSetAutoDeletePVC: false
             enabled: true
-            storageClass: nfs-storage
+            storageClass: truenas-nfs
             size: 20Gi
           resources:
             requests:
@@ -70,6 +70,6 @@ spec:
   syncPolicy:
     automated:
       prune: true
-      selfHeal: false  # TEMP: paused for truenas-nfs migration (#42)
+      selfHeal: true
     syncOptions:
     - CreateNamespace=true
