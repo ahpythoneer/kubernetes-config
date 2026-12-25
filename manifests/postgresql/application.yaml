@@ -30,7 +30,7 @@ spec:
         primary:
           persistence:
             size: 10Gi
-            storageClassName: nfs-storage
+            existingClaim: postgresql-data-truenas  # truenas-nfs, manifests/postgresql/pvc.yaml (#42)
           # explicit resources replace the chart's "nano" preset (192Mi / 150m CPU limit), which
           # OOM-killed Postgres during a REINDEX on 2026-11-14 and throttled it the rest of the time
           resources:
@@ -42,7 +42,7 @@ spec:
   syncPolicy:
     automated:
       prune: true
-      selfHeal: false  # TEMP: paused for truenas-nfs migration (#42)
+      selfHeal: true
     syncOptions:
     - CreateNamespace=true
     retry:

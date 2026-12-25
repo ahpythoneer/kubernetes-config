@@ -28,7 +28,6 @@ metadata:
   namespace: databases
 spec:
   schedule: "30 2 * * *"
-  suspend: true  # TEMP: truenas-nfs migration (#42)
   timeZone: America/Chicago
   concurrencyPolicy: Forbid
   successfulJobsHistoryLimit: 3
@@ -93,7 +92,7 @@ spec:
           volumes:
           - name: backups
             persistentVolumeClaim:
-              claimName: postgresql-backups
+              claimName: postgresql-backups-truenas
           - name: secret
             secret:
               secretName: postgresql
