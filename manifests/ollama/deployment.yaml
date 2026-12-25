@@ -74,4 +74,4 @@ spec:
       volumes:
       - name: ollama-models
         persistentVolumeClaim:
-          claimName: ollama-models
+          claimName: ollama-models-truenas
