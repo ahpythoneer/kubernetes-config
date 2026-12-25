@@ -1,0 +1,46 @@
+# KEDA: event-driven autoscaling (incl. scale to zero) for workloads that opt in with a
+# ScaledObject or ScaledJob. homelab/ops#39. Installed as a platform only: nothing is scaled yet,
+# and vLLM is deliberately left alone (it must stay loaded, #37).
+# Its webhooks only validate KEDA's own resources (failurePolicy Ignore), so KEDA being down can
+# never block other pods. ServerSideApply: the scaledjobs CRD (~750 KB) is too big for a
+# client-side apply annotation.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: keda
+  namespace: argocd
+spec:
+  project: default
+  source:
+    repoURL: https://kedacore.github.io/charts
+    chart: keda
+    targetRevision: "2.21.2"
+    helm:
+      releaseName: keda
+      values: |
+        resources:
+          operator:
+            requests: {cpu: 50m, memory: 128Mi}
+            limits: {memory: 512Mi}
+          metricServer:
+            requests: {cpu: 50m, memory: 128Mi}
+            limits: {memory: 512Mi}
+          webhooks:
+            requests: {cpu: 20m, memory: 64Mi}
+            limits: {memory: 256Mi}
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: keda
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+    - CreateNamespace=true
+    - ServerSideApply=true
+    retry:
+      limit: 5
+      backoff:
+        duration: 5s
+        factor: 2
+        maxDuration: 3m

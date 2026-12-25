@@ -75,6 +75,9 @@ resources:
   - manifests/headlamp/access.yaml
   - manifests/headlamp/application.yaml
 
+  # KEDA (event-driven autoscaling platform)
+  - manifests/keda/application.yaml
+
   # Harbor Container Registry
   - manifests/harbor/namespace.yaml
   - manifests/harbor/application.yaml
