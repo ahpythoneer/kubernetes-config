@@ -10,3 +10,17 @@ spec:
   resources:
     requests:
       storage: 100Gi
+---
+# truenas-nfs replacement (#42). Old ollama-models kept until 2027-01-01.
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: ollama-models-truenas
+  namespace: ollama
+spec:
+  accessModes:
+    - ReadWriteOnce
+  storageClassName: truenas-nfs
+  resources:
+    requests:
+      storage: 100Gi

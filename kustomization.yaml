@@ -85,6 +85,7 @@ resources:
 
   # Harbor Container Registry
   - manifests/harbor/namespace.yaml
+  - manifests/harbor/pvc.yaml
   - manifests/harbor/application.yaml
 
   # Kured - OS Reboot Daemon

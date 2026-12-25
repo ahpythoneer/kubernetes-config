@@ -1,0 +1,78 @@
+# Harbor volumes on truenas-nfs (#42), wired in via persistence.persistentVolumeClaim.*.existingClaim.
+# Old chart/VCT PVCs (nfs-storage) are Retain + Prune=false, kept until 2027-01-01.
+---
+# registry images (61G used Dec 2026; TrueNAS enforces quota)
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: harbor-registry-truenas
+  namespace: harbor
+  labels:
+    app: harbor
+    component: registry
+spec:
+  accessModes: [ReadWriteOnce]
+  storageClassName: truenas-nfs
+  resources:
+    requests:
+      storage: 100Gi
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: harbor-jobservice-truenas
+  namespace: harbor
+  labels:
+    app: harbor
+    component: jobservice
+spec:
+  accessModes: [ReadWriteOnce]
+  storageClassName: truenas-nfs
+  resources:
+    requests:
+      storage: 1Gi
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: harbor-database-truenas
+  namespace: harbor
+  labels:
+    app: harbor
+    component: database
+spec:
+  accessModes: [ReadWriteOnce]
+  storageClassName: truenas-nfs
+  resources:
+    requests:
+      storage: 5Gi
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: harbor-redis-truenas
+  namespace: harbor
+  labels:
+    app: harbor
+    component: redis
+spec:
+  accessModes: [ReadWriteOnce]
+  storageClassName: truenas-nfs
+  resources:
+    requests:
+      storage: 2Gi
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: harbor-trivy-truenas
+  namespace: harbor
+  labels:
+    app: harbor
+    component: trivy
+spec:
+  accessModes: [ReadWriteOnce]
+  storageClassName: truenas-nfs
+  resources:
+    requests:
+      storage: 5Gi
