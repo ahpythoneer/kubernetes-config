@@ -56,7 +56,7 @@ metadata:
   name: code-server
   namespace: code-server
 spec:
-  replicas: 0   # migration in progress (homelab/ops#42)
+  replicas: 1
   # never two pods at once: they would share one git workspace and the runner queue is in memory
   strategy:
     type: Recreate
@@ -161,5 +161,5 @@ spec:
           name: claude-runner
       - name: code-server-data
         persistentVolumeClaim:
-          claimName: code-server-storage
+          claimName: code-server-storage-truenas   # own ZFS dataset on INFNAS (homelab/ops#42)
       serviceAccountName: code-server
