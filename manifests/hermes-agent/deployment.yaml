@@ -46,7 +46,7 @@ metadata:
   name: hermes-agent
   namespace: hermes-agent
 spec:
-  replicas: 0   # migration in progress (homelab/ops#42)
+  replicas: 1
   strategy:
     type: Recreate
   selector:
@@ -123,4 +123,4 @@ spec:
           name: hermes-app
       - name: skills
         persistentVolumeClaim:
-          claimName: hermes-skills
+          claimName: hermes-skills-truenas   # own ZFS dataset on INFNAS (homelab/ops#42)

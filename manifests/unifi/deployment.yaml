@@ -72,7 +72,7 @@ metadata:
   name: unifi
   namespace: unifi
 spec:
-  replicas: 0   # migration in progress (homelab/ops#42)
+  replicas: 1
   # Recreate: truenas-nfs volumes attach to one node at a time; a rolling update could hang.
   strategy:
     type: Recreate
@@ -117,4 +117,4 @@ spec:
       volumes:
       - name: unifi-data
         persistentVolumeClaim:
-          claimName: unifi-data
+          claimName: unifi-data-truenas   # own ZFS dataset on INFNAS (homelab/ops#42)
