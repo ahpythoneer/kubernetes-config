@@ -56,7 +56,7 @@ metadata:
   name: grafana
   namespace: grafana
 spec:
-  replicas: 0   # migration in progress (homelab/ops#42)
+  replicas: 1
   # Recreate: truenas-nfs volumes attach to one node at a time, so a rolling update that
   # starts the new pod on another node first would hang waiting for the volume.
   strategy:
@@ -109,7 +109,7 @@ spec:
       volumes:
       - name: grafana-storage
         persistentVolumeClaim:
-          claimName: grafana-storage
+          claimName: grafana-storage-truenas   # own ZFS dataset on INFNAS (homelab/ops#42)
       - name: provisioning
         configMap:
           name: grafana-provisioning

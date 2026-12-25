@@ -52,7 +52,7 @@ metadata:
   name: heimdall
   namespace: heimdall
 spec:
-  replicas: 0   # migration in progress (homelab/ops#42)
+  replicas: 1
   # Recreate: truenas-nfs volumes attach to one node at a time, so a rolling update that
   # starts the new pod on another node first would hang waiting for the volume.
   strategy:
@@ -111,5 +111,5 @@ spec:
       volumes:
       - name: config
         persistentVolumeClaim:
-          claimName: heimdall-storage
+          claimName: heimdall-storage-truenas   # own ZFS dataset on INFNAS (homelab/ops#42)
       serviceAccountName: heimdall
