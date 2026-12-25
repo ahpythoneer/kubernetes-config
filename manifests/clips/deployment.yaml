@@ -7,7 +7,7 @@ metadata:
     app: clipdrop
 spec:
   # single replica on purpose: the daily crawl runs in-process and owns the JSON store
-  replicas: 0   # migration in progress (homelab/ops#42)
+  replicas: 1
   strategy:
     type: Recreate
   selector:
@@ -97,4 +97,4 @@ spec:
           name: clipdrop-src
       - name: data
         persistentVolumeClaim:
-          claimName: clipdrop-data
+          claimName: clipdrop-data-truenas   # own ZFS dataset on INFNAS (homelab/ops#42)
