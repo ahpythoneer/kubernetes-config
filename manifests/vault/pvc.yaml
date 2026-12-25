@@ -1,0 +1,17 @@
+# Vault file-storage data on truenas-nfs (#42). Mounted via server.volumes/volumeMounts with
+# server.dataStorage.enabled=false (the chart has no existingClaim option).
+# Old VCT PVC vault/data-vault-0 (nfs-storage, PV Retain) kept until 2027-01-01.
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: vault-data-truenas
+  namespace: vault
+  labels:
+    app.kubernetes.io/name: vault
+    component: server
+spec:
+  accessModes: [ReadWriteOnce]
+  storageClassName: truenas-nfs
+  resources:
+    requests:
+      storage: 5Gi

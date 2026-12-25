@@ -59,6 +59,7 @@ resources:
 
   # Vault Secret Manager
   - manifests/vault/namespace.yaml
+  - manifests/vault/pvc.yaml
   - manifests/vault/application.yaml
   - manifests/vault/unsealer.yaml
 
