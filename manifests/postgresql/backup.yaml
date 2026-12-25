@@ -28,6 +28,7 @@ metadata:
   namespace: databases
 spec:
   schedule: "30 2 * * *"
+  suspend: true  # TEMP: truenas-nfs migration (#42)
   timeZone: America/Chicago
   concurrencyPolicy: Forbid
   successfulJobsHistoryLimit: 3
@@ -100,3 +101,16 @@ spec:
               - {key: postgres-password, path: postgres-password}
           - name: tmp
             emptyDir: {}
+---
+# truenas-nfs replacement for postgresql-backups (#42); old PVC kept until 2027-01-01
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: postgresql-backups-truenas
+  namespace: databases
+spec:
+  accessModes: [ReadWriteOnce]
+  storageClassName: truenas-nfs
+  resources:
+    requests:
+      storage: 20Gi

@@ -1,0 +1,16 @@
+# Postgres data on truenas-nfs (#42), wired in via primary.persistence.existingClaim.
+# Old VCT PVC databases/data-postgresql-0 (nfs-storage, PV Retain) kept until 2027-01-01.
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: postgresql-data-truenas
+  namespace: databases
+  labels:
+    app.kubernetes.io/name: postgresql
+    app.kubernetes.io/component: primary
+spec:
+  accessModes: [ReadWriteOnce]
+  storageClassName: truenas-nfs
+  resources:
+    requests:
+      storage: 10Gi

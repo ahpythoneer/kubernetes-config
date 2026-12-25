@@ -64,6 +64,7 @@ resources:
 
   # Shared PostgreSQL (Helm chart via ArgoCD) + nightly backup
   - manifests/postgresql/repository.yaml
+  - manifests/postgresql/pvc.yaml
   - manifests/postgresql/application.yaml
   - manifests/postgresql/backup.yaml
 
