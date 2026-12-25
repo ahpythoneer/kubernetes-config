@@ -1,0 +1,54 @@
+# Headlamp: web UI for the cluster at https://headlamp.racktocloud.com (LAN-only: the DNS record
+# points at the private ingress IP 10.0.0.150; TLS from letsencrypt-prod). homelab/ops#38.
+# Headlamp's own pod has NO cluster rights (clusterRoleBinding.create false): it acts with the
+# token you log in with. Login tokens: manifests/headlamp/access.yaml.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: headlamp
+  namespace: argocd
+spec:
+  project: default
+  source:
+    repoURL: https://kubernetes-sigs.github.io/headlamp/
+    chart: headlamp
+    targetRevision: "0.47.0"
+    helm:
+      releaseName: headlamp
+      values: |
+        clusterRoleBinding:
+          create: false
+        config:
+          inCluster: true
+        resources:
+          requests: {cpu: 20m, memory: 64Mi}
+          limits: {memory: 256Mi}
+        ingress:
+          enabled: true
+          ingressClassName: nginx
+          annotations:
+            cert-manager.io/cluster-issuer: letsencrypt-prod
+            nginx.ingress.kubernetes.io/ssl-redirect: "true"
+          hosts:
+          - host: headlamp.racktocloud.com
+            paths:
+            - path: /
+              type: Prefix
+          tls:
+          - secretName: headlamp-tls
+            hosts: [headlamp.racktocloud.com]
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: headlamp
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+    - CreateNamespace=true
+    retry:
+      limit: 5
+      backoff:
+        duration: 5s
+        factor: 2
+        maxDuration: 3m

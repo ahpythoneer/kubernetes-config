@@ -71,6 +71,10 @@ resources:
   - manifests/forgejo/repository.yaml
   - manifests/forgejo/application.yaml
 
+  # Headlamp (web UI, LAN-only) + its login accounts
+  - manifests/headlamp/access.yaml
+  - manifests/headlamp/application.yaml
+
   # Harbor Container Registry
   - manifests/harbor/namespace.yaml
   - manifests/harbor/application.yaml
