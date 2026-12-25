@@ -38,7 +38,10 @@ spec:
               tag: v1.9.5
         storageClasses:
         - name: truenas-nfs
-          defaultClass: false
+          # Cluster default since 2026-12-25 (#42). The old nfs-storage class (hand-installed Helm
+          # release kube-system/nfs-provisioner, not in git) had its default annotation set to "false"
+          # with kubectl; a `helm upgrade` of that release would flip it back.
+          defaultClass: true
           # Retain: deleting a PVC keeps its dataset (nfs-storage uses Delete)
           reclaimPolicy: Retain
           volumeBindingMode: Immediate
