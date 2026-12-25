@@ -7,7 +7,7 @@ metadata:
   labels:
     app: phpipam-web
 spec:
-  replicas: 0  # TEMP: truenas-nfs migration (#42)
+  replicas: 1
   selector:
     matchLabels:
       app: phpipam-web
@@ -52,7 +52,7 @@ metadata:
   labels:
     app: phpipam-cron
 spec:
-  replicas: 0  # TEMP: truenas-nfs migration (#42)
+  replicas: 1
   selector:
     matchLabels:
       app: phpipam-cron

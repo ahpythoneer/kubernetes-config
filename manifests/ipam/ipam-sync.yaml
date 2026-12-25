@@ -132,7 +132,6 @@ metadata:
   namespace: ipam
 spec:
   schedule: "*/30 * * * *"
-  suspend: true  # TEMP: truenas-nfs migration (#42)
   timeZone: America/Chicago
   concurrencyPolicy: Forbid
   successfulJobsHistoryLimit: 2

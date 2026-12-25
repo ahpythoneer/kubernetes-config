@@ -32,7 +32,7 @@ metadata:
   namespace: ipam
 spec:
   serviceName: phpipam-db
-  replicas: 0  # TEMP: stopped for truenas-nfs migration (#42)
+  replicas: 1
   selector:
     matchLabels:
       app: phpipam-db
@@ -76,12 +76,7 @@ spec:
         volumeMounts:
         - name: data
           mountPath: /var/lib/mysql
-  volumeClaimTemplates:
-  - metadata:
-      name: data
-    spec:
-      accessModes: ["ReadWriteOnce"]
-      storageClassName: nfs-storage
-      resources:
-        requests:
-          storage: 5Gi
+      volumes:
+      - name: data
+        persistentVolumeClaim:
+          claimName: phpipam-db-truenas
