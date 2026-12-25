@@ -1,0 +1,70 @@
+# democratic-csi: Kubernetes volumes as real ZFS datasets on INFNAS (TrueNAS SCALE 25.10,
+# 10.0.0.16): one dataset per volume under Share/k8s/vols, snapshots, resizing, quotas.
+# homelab/ops#40. Driver freenas-nfs (SSH + API, the mature one).
+#
+# Runs ALONGSIDE the old nfs-subdir provisioner (StorageClass nfs-storage stays the default);
+# apps move to truenas-nfs one by one.
+#
+# Credentials: runtime Secret democratic-csi/democratic-csi-driver-config (key
+# driver-config-file.yaml), built from Vault secret/storage/truenas (api_key, ssh_private_key,
+# TrueNAS user democratic-csi). Never in git.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: democratic-csi
+  namespace: argocd
+spec:
+  project: default
+  source:
+    repoURL: https://democratic-csi.github.io/charts/
+    chart: democratic-csi
+    targetRevision: "0.15.1"
+    helm:
+      releaseName: truenas-nfs
+      values: |
+        csiDriver:
+          name: org.democratic-csi.truenas-nfs
+        driver:
+          existingConfigSecret: democratic-csi-driver-config
+          config:
+            driver: freenas-nfs
+        controller:
+          driver:
+            image:
+              tag: v1.9.5       # chart default is :latest
+        node:
+          driver:
+            image:
+              tag: v1.9.5
+        storageClasses:
+        - name: truenas-nfs
+          defaultClass: false
+          # Retain: deleting a PVC keeps its dataset (nfs-storage uses Delete)
+          reclaimPolicy: Retain
+          volumeBindingMode: Immediate
+          allowVolumeExpansion: true
+          parameters:
+            fsType: nfs
+          mountOptions:
+          - nfsvers=4.2         # same as the existing NFS mounts
+          - noatime
+        volumeSnapshotClasses:
+        - name: truenas-nfs
+          deletionPolicy: Delete
+          parameters:
+            detachedSnapshots: "false"
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: democratic-csi
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+    - CreateNamespace=true
+    retry:
+      limit: 5
+      backoff:
+        duration: 5s
+        factor: 2
+        maxDuration: 3m

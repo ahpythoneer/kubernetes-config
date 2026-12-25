@@ -78,6 +78,10 @@ resources:
   # KEDA (event-driven autoscaling platform)
   - manifests/keda/application.yaml
 
+  # Storage: CSI snapshots + democratic-csi (TrueNAS datasets per volume)
+  - manifests/snapshot-controller/application.yaml
+  - manifests/democratic-csi/application.yaml
+
   # Harbor Container Registry
   - manifests/harbor/namespace.yaml
   - manifests/harbor/application.yaml

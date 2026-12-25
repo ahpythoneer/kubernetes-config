@@ -1,0 +1,32 @@
+# CSI volume snapshots: the VolumeSnapshot CRDs and the cluster-wide snapshot-controller,
+# straight from the upstream project (kubernetes-csi/external-snapshotter). Needed by
+# democratic-csi for snapshots (homelab/ops#40).
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: snapshot-controller
+  namespace: argocd
+spec:
+  project: default
+  sources:
+  - repoURL: https://github.com/kubernetes-csi/external-snapshotter
+    targetRevision: v8.7.1
+    path: client/config/crd
+  - repoURL: https://github.com/kubernetes-csi/external-snapshotter
+    targetRevision: v8.7.1
+    path: deploy/kubernetes/snapshot-controller
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: kube-system
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+    - ServerSideApply=true
+    retry:
+      limit: 5
+      backoff:
+        duration: 5s
+        factor: 2
+        maxDuration: 3m
