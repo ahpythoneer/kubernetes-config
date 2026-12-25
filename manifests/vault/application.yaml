@@ -13,10 +13,17 @@ spec:
       releaseName: vault
       values: |
         server:
+          # Data lives on an explicit truenas-nfs PVC (manifests/vault/pvc.yaml, #42); the chart has
+          # no existingClaim option, so its VCT is disabled and the claim is mounted directly.
           dataStorage:
-            enabled: true
-            size: 20Gi
-            storageClass: "nfs-storage"
+            enabled: false
+          volumes:
+          - name: data
+            persistentVolumeClaim:
+              claimName: vault-data-truenas
+          volumeMounts:
+          - name: data
+            mountPath: /vault/data
           service:
             type: LoadBalancer
             loadBalancerIP: 10.0.0.163
@@ -78,7 +85,7 @@ spec:
   syncPolicy:
     automated:
       prune: true
-      selfHeal: false  # TEMP: paused for truenas-nfs migration (#42)
+      selfHeal: true
     syncOptions:
     - CreateNamespace=true
     retry:
