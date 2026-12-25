@@ -28,8 +28,10 @@ spec:
           limits: {memory: 1Gi}
         persistence:
           enabled: true
-          size: 10Gi
-          storageClass: nfs-storage
+          # own ZFS dataset on INFNAS (homelab/ops#42), created in manifests/forgejo/pvc.yaml;
+          # the chart's old gitea-shared-storage PVC is kept (Retain + Prune=false) as a rollback
+          create: false
+          claimName: forgejo-data-truenas
         service:
           ssh:
             type: ClusterIP             # git over SSH not exposed (HTTPS + tokens only)
@@ -92,9 +94,7 @@ spec:
   syncPolicy:
     automated:
       prune: true
-      # TEMPORARY (homelab/ops#42): off while Forgejo is scaled to 0 by hand for the data copy
-      # (the chart's schema refuses replicaCount 0). Set back to true in the switch-over commit.
-      selfHeal: false
+      selfHeal: true
     syncOptions:
     - CreateNamespace=true
     retry:
