@@ -433,3 +433,92 @@ data:
         annotations:
           summary: "Volume {{ $labels.namespace }}/{{ $labels.persistentvolumeclaim }} has used {{ $value | printf \"%.0f\" }}% of its inodes"
           description: "Running out of inodes fails writes even with free space (many small files)."
+
+    - name: truenas
+      # from monitoring/truenas-exporter (homelab/ops#46); INFNAS is a VM on node-01 holding every PVC
+      rules:
+      - alert: TrueNASExporterDown
+        expr: absent(truenas_up) or truenas_up == 0
+        for: 10m
+        labels:
+          severity: warning
+        annotations:
+          summary: "TrueNAS metrics are not being collected"
+          description: "monitoring/truenas-exporter cannot reach INFNAS (10.0.0.16) or its API key failed. The other TrueNAS alerts are blind. kubectl -n monitoring logs deploy/truenas-exporter"
+
+      - alert: TrueNASPoolUnhealthy
+        expr: truenas_pool_healthy == 0
+        for: 5m
+        labels:
+          severity: critical
+        annotations:
+          summary: "TrueNAS pool {{ $labels.pool }} reports device errors"
+          description: "ZFS says the pool is not healthy (see the Storage dashboard for the status code and per-disk error counters). Check the Proxmox host's storage for the INFNAS disks, run a scrub, then `zpool clear {{ $labels.pool }}` on INFNAS once the cause is understood."
+
+      - alert: TrueNASPoolDegraded
+        expr: truenas_pool_status{status!="ONLINE"} == 1
+        for: 1m
+        labels:
+          severity: critical
+        annotations:
+          summary: "TrueNAS pool {{ $labels.pool }} is {{ $labels.status }}"
+          description: "The pool holding every Kubernetes volume is not ONLINE ({{ $labels.status_code }})."
+
+      - alert: TrueNASPoolFillingUp
+        expr: truenas_pool_usable_used_bytes / (truenas_pool_usable_used_bytes + truenas_pool_usable_available_bytes) * 100 > 80
+        for: 30m
+        labels:
+          severity: warning
+        annotations:
+          summary: "TrueNAS pool {{ $labels.pool }} is {{ $value | printf \"%.0f\" }}% full"
+          description: "ZFS slows down past ~80%. Snapshots count here too (not against PVC quotas): check snapshot space on the Storage dashboard."
+
+      - alert: TrueNASScrubOverdue
+        # scrub task runs every 35 days
+        expr: time() - truenas_pool_scrub_last_end_timestamp_seconds > 40 * 86400
+        for: 1h
+        labels:
+          severity: warning
+        annotations:
+          summary: "TrueNAS pool {{ $labels.pool }} has not been scrubbed for {{ $value | humanizeDuration }}"
+          description: "The scrub task (every 35 days) did not run or did not finish. Scrubs are what find silent corruption."
+
+      - alert: TrueNASScrubFoundErrors
+        expr: truenas_pool_scan_errors > 0
+        labels:
+          severity: critical
+        annotations:
+          summary: "The last {{ $labels.function }} on pool {{ $labels.pool }} found {{ $value }} errors"
+          description: "Data on INFNAS may be damaged. Check `zpool status -v {{ $labels.pool }}` on INFNAS for affected files."
+
+      - alert: TrueNASSnapshotTaskFailed
+        expr: truenas_snapshot_task_state{state="ERROR"} == 1
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "TrueNAS snapshot task {{ $labels.task_id }} ({{ $labels.naming_schema }}) failed"
+          description: "Periodic snapshots of {{ $labels.dataset }} are not being taken. TrueNAS UI: Data Protection → Periodic Snapshot Tasks."
+
+      - alert: TrueNASSnapshotTaskStale
+        # hourly task: >3h without a run; daily task: >26h
+        expr: |
+          (time() - truenas_snapshot_task_last_run_timestamp_seconds{naming_schema=~"auto-hourly-.*"} > 3 * 3600)
+          or
+          (time() - truenas_snapshot_task_last_run_timestamp_seconds{naming_schema=~"auto-daily-.*"} > 26 * 3600)
+        for: 15m
+        labels:
+          severity: warning
+        annotations:
+          summary: "TrueNAS snapshot task {{ $labels.task_id }} ({{ $labels.naming_schema }}) last ran {{ $value | humanizeDuration }} ago"
+          description: "The schedule is not running (TrueNAS down, task disabled, or middleware stuck)."
+
+      - alert: TrueNASCriticalAlert
+        # TrueNAS's own alerts; dismissed ones count too (the Dec 2026 pool error had been dismissed unseen)
+        expr: sum by (klass, level) (truenas_alerts{level=~"CRITICAL|ALERT|EMERGENCY"}) > 0
+        for: 15m
+        labels:
+          severity: warning
+        annotations:
+          summary: "TrueNAS has an active {{ $labels.level }} alert: {{ $labels.klass }}"
+          description: "Open the TrueNAS UI (bell icon, including dismissed alerts). This fires even if the alert was dismissed there."

@@ -11,6 +11,7 @@ resources:
   - manifests/monitoring/node-exporter.yaml
   - manifests/monitoring/kube-state-metrics.yaml
   - manifests/monitoring/pve-exporter.yaml
+  - manifests/monitoring/truenas-exporter.yaml
   
   # Heimdall
   - manifests/heimdall/namespace.yaml
@@ -210,3 +211,8 @@ configMapGenerator:
   files:
   - manifests/hermes-agent/app/hermes.py
   - manifests/hermes-agent/app/SOUL.md
+# TrueNAS exporter code (homelab/ops#46)
+- name: truenas-exporter
+  namespace: monitoring
+  files:
+  - manifests/monitoring/truenas-exporter/exporter.py

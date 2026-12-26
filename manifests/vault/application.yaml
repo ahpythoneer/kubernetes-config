@@ -26,7 +26,10 @@ spec:
             mountPath: /vault/data
           service:
             type: LoadBalancer
-            loadBalancerIP: 10.0.0.163
+            # MetalLB ignores the deprecated spec.loadBalancerIP; the address actually in use since
+            # early 2026 is 10.0.0.152 (the old 10.0.0.163 value here was never applied). Pin it.
+            annotations:
+              metallb.universe.tf/loadBalancerIPs: 10.0.0.152
           dataStoragePath: "/vault/data"
           logLevel: "info"
           affinity: ""
