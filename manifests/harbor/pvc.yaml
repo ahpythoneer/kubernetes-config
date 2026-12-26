@@ -1,7 +1,7 @@
 # Harbor volumes on truenas-nfs (#42), wired in via persistence.persistentVolumeClaim.*.existingClaim.
 # Old chart/VCT PVCs (nfs-storage) are Retain + Prune=false, kept until 2027-01-01.
 ---
-# registry images (61G used Dec 2026; TrueNAS enforces quota)
+# registry images (61G used Dec 2026, 80G by 12-26 -> grown to 150Gi; TrueNAS enforces quota; weekly GC Sun 03:00 UTC set in Harbor)
 apiVersion: v1
 kind: PersistentVolumeClaim
 metadata:
@@ -15,7 +15,7 @@ spec:
   storageClassName: truenas-nfs
   resources:
     requests:
-      storage: 100Gi
+      storage: 150Gi
 ---
 apiVersion: v1
 kind: PersistentVolumeClaim
