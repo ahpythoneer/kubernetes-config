@@ -388,3 +388,48 @@ data:
         annotations:
           summary: "ClipDrop is showing only {{ $value }} local coupons"
           description: "Unusually few. Either a quiet week or a source/parsing problem worth a look."
+
+    - name: storage
+      # Per-PVC usage from kubelet (democratic-csi truenas-nfs volumes report their own dataset quota).
+      # TrueNAS enforces the quota: a full PVC means the app's writes fail, unlike the old nfs-storage.
+      rules:
+      - alert: PVCFillingUp
+        expr: max by (namespace, persistentvolumeclaim) (kubelet_volume_stats_used_bytes / kubelet_volume_stats_capacity_bytes) * 100 > 85
+        for: 15m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Volume {{ $labels.namespace }}/{{ $labels.persistentvolumeclaim }} is {{ $value | printf \"%.0f\" }}% full"
+          description: "Over 85% for 15 minutes. truenas-nfs volumes can be grown in place: raise spec.resources.requests.storage on the PVC (in git)."
+
+      - alert: PVCAlmostFull
+        expr: max by (namespace, persistentvolumeclaim) (kubelet_volume_stats_used_bytes / kubelet_volume_stats_capacity_bytes) * 100 > 95
+        for: 5m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Volume {{ $labels.namespace }}/{{ $labels.persistentvolumeclaim }} is {{ $value | printf \"%.0f\" }}% full"
+          description: "Writes will start failing soon (TrueNAS quota). Expand the PVC now, or free space."
+
+      - alert: PVCWillFillIn3Days
+        # trend over the last 6h says it runs out within 3 days; ignore small/young volumes still settling
+        expr: |
+          max by (namespace, persistentvolumeclaim) (
+            predict_linear(kubelet_volume_stats_available_bytes[6h], 3 * 24 * 3600) < 0
+            and kubelet_volume_stats_used_bytes / kubelet_volume_stats_capacity_bytes > 0.5
+          )
+        for: 1h
+        labels:
+          severity: warning
+        annotations:
+          summary: "Volume {{ $labels.namespace }}/{{ $labels.persistentvolumeclaim }} will fill within 3 days at the current rate"
+          description: "Based on the last 6 hours of growth. Check what is writing (retention settings, logs, image pushes) or expand the PVC."
+
+      - alert: PVCInodesFilling
+        expr: max by (namespace, persistentvolumeclaim) (kubelet_volume_stats_inodes_used / kubelet_volume_stats_inodes) * 100 > 90
+        for: 15m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Volume {{ $labels.namespace }}/{{ $labels.persistentvolumeclaim }} has used {{ $value | printf \"%.0f\" }}% of its inodes"
+          description: "Running out of inodes fails writes even with free space (many small files)."
